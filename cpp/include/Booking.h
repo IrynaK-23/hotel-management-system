@@ -2,15 +2,7 @@
 #define BOOKING_H
 
 #include <string>
-
-enum class BookingStatus {
-    Created,
-    Confirmed,
-    CheckedIn,
-    CheckedOut,
-    Cancelled,
-    NoShow
-};
+#include "BookingState.h"
 
 class Booking {
 private:
@@ -19,7 +11,8 @@ private:
     int roomNumber;
     std::string checkInDate;
     std::string checkOutDate;
-    BookingStatus status;
+    std::shared_ptr<BookingState> state;
+    double cancellationFee = 0;
 
 public:
     Booking(int bookingId, int guest, int room,
@@ -29,7 +22,7 @@ public:
           roomNumber(room),
           checkInDate(checkIn),
           checkOutDate(checkOut),
-          status(BookingStatus::Created) {}
+          state(createState(BookingStatus::Created)) {}
 
     int getId() const {
         return id;
@@ -52,7 +45,49 @@ public:
     }
 
     BookingStatus getStatus() const {
-        return status;
+        return state->getStatus();
+    }
+
+    double getCancellationFee() const {
+        return cancellationFee;
+    }
+
+    void changeStatus(BookingStatus next) {
+        if (!state->canChangeTo(next)) {
+            throw std::runtime_error(
+                "Invalid status transition");
+        }
+
+        state = createState(next);
+    }
+
+    void cancel(double fee) {
+        changeStatus(BookingStatus::Cancelled);
+        cancellationFee = fee;
+    }
+
+    void restoreState(BookingStatus status, double fee) {
+        state = createState(status);
+        cancellationFee = fee;
+    }
+
+    std::string getStatusName() const {
+        switch (getStatus()) {
+            case BookingStatus::Created:
+                return "Created";
+            case BookingStatus::Confirmed:
+                return "Confirmed";
+            case BookingStatus::CheckedIn:
+                return "CheckedIn";
+            case BookingStatus::CheckedOut:
+                return "CheckedOut";
+            case BookingStatus::Cancelled:
+                return "Cancelled";
+            case BookingStatus::NoShow:
+                return "NoShow";
+        }
+
+        return "Unknown";
     }
 };
 

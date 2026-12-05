@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.so
+*.dylib
+*.pyd
+.DS_Store
+python/hotel_core
+cpp/hotel_app
+hotel_data.json
+data/
+*.tmp

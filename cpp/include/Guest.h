@@ -2,6 +2,7 @@
 #define GUEST_H
 
 #include <string>
+#include <stdexcept>
 
 class Guest {
 private:
@@ -10,8 +11,14 @@ private:
     std::string phone;
 
 public:
-    Guest(int guestId, std::string guestName, std::string guestPhone)
-        : id(guestId), name(guestName), phone(guestPhone) {}
+    Guest(int guestId, std::string guestName,
+          std::string guestPhone)
+        : id(guestId), name(guestName), phone(guestPhone) {
+
+        if (name.empty() || phone.empty()) {
+            throw std::invalid_argument("Invalid guest data");
+        }
+    }
 
     int getId() const {
         return id;

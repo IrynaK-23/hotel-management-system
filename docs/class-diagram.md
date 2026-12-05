@@ -1,7 +1,6 @@
-
 # Діаграма класів Hotel Management System
 
-На діаграмі показані основні класи системи управління готелем та заплановане використання патернів проєктування.
+Діаграма відображає основні класи системи управління готелем та реалізовані патерни проєктування State, Strategy і Decorator.
 
 ```mermaid
 classDiagram
@@ -9,9 +8,11 @@ classDiagram
         -int number
         -int capacity
         -double price
+        -string category
         +getNumber() int
         +getCapacity() int
         +getPrice() double
+        +getCategory() string
     }
 
     class Guest {
@@ -29,81 +30,174 @@ classDiagram
         -int roomNumber
         -string checkInDate
         -string checkOutDate
-        -BookingStatus status
         +getId() int
-        +getStatus() BookingStatus
+        +getGuestId() int
+        +getRoomNumber() int
+        +getCheckInDate() string
+        +getCheckOutDate() string
+        +getStatusName() string
+        +getCancellationFee() double
+        +changeStatus()
+        +cancel()
     }
 
     class Hotel {
         -rooms
         -guests
         -bookings
-        +addRoom()
+        +getRooms()
+        +findRoom()
         +addGuest()
-        +createBooking()
-        +checkAvailability()
+        +getGuests()
+        +findGuest()
+        +isRoomAvailable() bool
+        +findBestRoom() int
+        +createBooking() int
+        +getBookings()
+        +changeBookingStatus()
+        +cancelBooking() double
+        +calculatePrice() double
+        +calculateTotalPrice() double
+        +restoreGuest()
+        +restoreBooking()
+    }
+
+    class BookingStatus {
+        <<enumeration>>
+        Created
+        Confirmed
+        CheckedIn
+        CheckedOut
+        Cancelled
+        NoShow
     }
 
     class BookingState {
-        <<interface>>
-        +confirm()
-        +checkIn()
-        +checkOut()
-        +cancel()
+        <<abstract>>
+        +getStatus() BookingStatus
+        +canChangeTo(next) bool
     }
 
     class CreatedState
     class ConfirmedState
     class CheckedInState
+    class CheckedOutState
+    class CancelledState
+    class NoShowState
 
     class PricingStrategy {
-        <<interface>>
-        +calculatePrice() double
+        <<abstract>>
+        +calculate(price) double
     }
 
-    class StandardPricing
-    class SeasonalPricing
+    class StandardPricing {
+        +calculate(price) double
+    }
+
+    class WeekendPricing {
+        +calculate(price) double
+    }
+
+    class SeasonalPricing {
+        +calculate(price) double
+    }
+
+    class CombinedPricing {
+        +calculate(price) double
+    }
 
     class Service {
-        <<interface>>
-        +getPrice() double
+        <<abstract>>
+        +getCost() double
     }
 
-    class BasicStay
-    class ExtraServiceDecorator
+    class BasicStay {
+        -double price
+        +getCost() double
+    }
 
-    Hotel "1" o-- "*" Room
-    Hotel "1" o-- "*" Guest
-    Hotel "1" o-- "*" Booking
-    Booking --> Guest
-    Booking --> Room
+    class ExtraServiceDecorator {
+        <<abstract>>
+        #service
+    }
 
+    class BreakfastDecorator {
+        +getCost() double
+    }
+
+    class ParkingDecorator {
+        +getCost() double
+    }
+
+    class SpaDecorator {
+        +getCost() double
+    }
+
+    Hotel "1" *-- "*" Room
+    Hotel "1" *-- "*" Guest
+    Hotel "1" *-- "*" Booking
+
+    Booking ..> Guest : guestId
+    Booking ..> Room : roomNumber
     Booking --> BookingState
-    BookingState <|.. CreatedState
-    BookingState <|.. ConfirmedState
-    BookingState <|.. CheckedInState
+    BookingState ..> BookingStatus
 
-    PricingStrategy <|.. StandardPricing
-    PricingStrategy <|.. SeasonalPricing
-    Hotel --> PricingStrategy
+    BookingState <|-- CreatedState
+    BookingState <|-- ConfirmedState
+    BookingState <|-- CheckedInState
+    BookingState <|-- CheckedOutState
+    BookingState <|-- CancelledState
+    BookingState <|-- NoShowState
 
-    Service <|.. BasicStay
-    Service <|.. ExtraServiceDecorator
+    PricingStrategy <|-- StandardPricing
+    PricingStrategy <|-- WeekendPricing
+    PricingStrategy <|-- SeasonalPricing
+    PricingStrategy <|-- CombinedPricing
+
+    CombinedPricing ..> WeekendPricing
+    CombinedPricing ..> SeasonalPricing
+    Hotel ..> PricingStrategy
+
+    Service <|-- BasicStay
+    Service <|-- ExtraServiceDecorator
     ExtraServiceDecorator --> Service
+
+    ExtraServiceDecorator <|-- BreakfastDecorator
+    ExtraServiceDecorator <|-- ParkingDecorator
+    ExtraServiceDecorator <|-- SpaDecorator
+
+    Hotel ..> Service
 ```
 
-## Пояснення
+## Основні класи
 
-Room зберігає інформацію про номер готелю.
+Room зберігає номер кімнати, місткість, базову вартість та категорію.
 
-Guest зберігає інформацію про гостя.
+Guest містить інформацію про гостя готелю.
 
-Booking містить інформацію про бронювання, дати та його стан.
+Booking зберігає інформацію про бронювання, дати проживання, стан та штраф за скасування.
 
-Hotel відповідає за управління номерами, гостями та бронюваннями.
+Hotel відповідає за управління номерами, гостями, бронюваннями, пошук доступних номерів та розрахунок вартості.
 
-State планується для керування станами бронювання.
+## Реалізовані патерни проєктування
 
-Strategy планується для розрахунку вартості проживання за різними тарифами.
+### State
 
-Decorator планується для додавання додаткових послуг до вартості проживання.
+Поведінковий патерн, який використовується для управління станами бронювання та перевірки допустимих переходів між ними.
+
+### Strategy
+
+Поведінковий патерн, який забезпечує розрахунок вартості за стандартним, вихідним, сезонним та комбінованим тарифами.
+
+### Decorator
+
+Структурний патерн, який дозволяє додавати до вартості проживання додаткові послуги: сніданок, паркування та SPA.
+
+## Взаємодія C++ та Python
+
+Основна бізнес-логіка реалізована мовою C++.
+
+Бібліотека pybind11 забезпечує доступ до класів C++ із Python через модуль hotel_core.
+
+Python відповідає за консольний інтерфейс, збереження даних у JSON, формування календаря зайнятості та звіту про завантаженість готелю.
+
