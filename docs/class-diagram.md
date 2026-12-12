@@ -199,5 +199,116 @@ Hotel відповідає за управління номерами, гост�
 
 Бібліотека pybind11 забезпечує доступ до класів C++ із Python через модуль hotel_core.
 
-Python відповідає за консольний інтерфейс, збереження даних у JSON, формування календаря зайнятості та звіту про завантаженість готелю.
+Python відповідає за консольний та графічний інтерфейси, збереження даних у JSON, формування календаря зайнятості та звіту про завантаженість готелю.
+
+## Діаграма патерну State
+
+```mermaid
+classDiagram
+    class Booking {
+        +changeStatus()
+        +getStatusName()
+    }
+    class BookingState {
+        <<abstract>>
+        +getStatus() BookingStatus
+        +canChangeTo(next) bool
+    }
+    Booking --> BookingState
+    BookingState <|-- CreatedState
+    BookingState <|-- ConfirmedState
+    BookingState <|-- CheckedInState
+    BookingState <|-- CheckedOutState
+    BookingState <|-- CancelledState
+    BookingState <|-- NoShowState
+```
+
+Патерн використовується для перевірки допустимих переходів між станами бронювання. Наприклад, не можна завершити проживання гостя, якщо він ще не заселився. Кожен клас стану містить власні правила переходу.
+
+## Діаграма патерну Strategy
+
+```mermaid
+classDiagram
+    class Hotel {
+        +calculatePrice() double
+    }
+    class PricingStrategy {
+        <<abstract>>
+        +calculate(price) double
+    }
+    class StandardPricing {
+        +calculate(price) double
+    }
+    class WeekendPricing {
+        +calculate(price) double
+    }
+    class SeasonalPricing {
+        +calculate(price) double
+    }
+    class CombinedPricing {
+        +calculate(price) double
+    }
+    Hotel ..> PricingStrategy
+    PricingStrategy <|-- StandardPricing
+    PricingStrategy <|-- WeekendPricing
+    PricingStrategy <|-- SeasonalPricing
+    PricingStrategy <|-- CombinedPricing
+    CombinedPricing ..> WeekendPricing
+    CombinedPricing ..> SeasonalPricing
+```
+
+Патерн дозволяє використовувати різні алгоритми розрахунку вартості проживання. Стандартний тариф залишає базову ціну без змін, вихідний збільшує її на 20%, сезонний — на 30%, а комбінований послідовно застосовує обидва тарифи.
+
+## Діаграма патерну Decorator
+
+```mermaid
+classDiagram
+    class Service {
+        <<abstract>>
+        +getCost() double
+    }
+    class BasicStay {
+        -double price
+        +getCost() double
+    }
+    class ExtraServiceDecorator {
+        <<abstract>>
+        #service
+    }
+    class BreakfastDecorator {
+        +getCost() double
+    }
+    class ParkingDecorator {
+        +getCost() double
+    }
+    class SpaDecorator {
+        +getCost() double
+    }
+    Service <|-- BasicStay
+    Service <|-- ExtraServiceDecorator
+    ExtraServiceDecorator --> Service
+    ExtraServiceDecorator <|-- BreakfastDecorator
+    ExtraServiceDecorator <|-- ParkingDecorator
+    ExtraServiceDecorator <|-- SpaDecorator
+```
+
+Патерн дозволяє додавати додаткові послуги до вартості проживання без зміни класу BasicStay. Кожен декоратор отримує попередню вартість через метод getCost() і додає ціну відповідної послуги.
+
+## Взаємодія компонентів програми
+
+```mermaid
+flowchart TD
+    A[Адміністратор] --> B[gui.py - Tkinter]
+    A --> C[main.py - консоль]
+    B --> D[hotel_core - pybind11]
+    C --> D
+    D --> E[Hotel - C++]
+    E --> F[Room, Guest, Booking]
+    E --> G[State, Strategy, Decorator]
+    B --> H[storage.py]
+    C --> H
+    H --> I[JSON]
+```
+
+Графічний та консольний інтерфейси використовують спільну логіку C++. Збереження та відновлення даних здійснюється за допомогою Python.
 
